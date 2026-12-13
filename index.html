@@ -1,0 +1,29 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Cricket Scorer</title>
+  <meta name="description" content="Simple cricket scoring for backyard matches.">
+  <meta name="theme-color" content="#14402b">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="Cricket">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main id="app" aria-live="polite"></main>
+  <nav id="tabs" class="tabs" aria-label="Main">
+    <a href="#/" data-tab="home"><span class="ti">🏏</span>Home</a>
+    <a href="#/matches" data-tab="matches"><span class="ti">📋</span>Matches</a>
+    <a href="#/stats" data-tab="stats"><span class="ti">📊</span>Stats</a>
+    <a href="#/settings" data-tab="settings"><span class="ti">⚙️</span>Settings</a>
+  </nav>
+  <div id="toast" class="toast" role="status"></div>
+  <script src="app.js"></script>
+</body>
+</html>
