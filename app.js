@@ -3,7 +3,7 @@
    Each match: one innings each, enter the runs after each innings.
    Data lives in localStorage; optional backup/sync to a Google Sheet via Apps Script. */
 (() => {
-  const APP_VERSION = '2.1.0';
+  const APP_VERSION = '2.2.0';
   const LS_KEY = 'cricket-scorer:v1';
   // The two players. Change the names here if you ever need to.
   const PLAYERS = ['Avi', 'Aru'];
@@ -11,7 +11,7 @@
   const $ = (s, el = document) => el.querySelector(s);
   const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
   const uid = () => 'm' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
-  const plural = (n, w) => `${n} ${w}${n === 1 ? '' : 's'}`;
+  const plural = (n, w) => `${n} ${w}${n === 1 ? '' : /(s|ch|sh|x)$/.test(w) ? 'es' : 's'}`;
   const isMatch = (m) => m && m.id && Array.isArray(m.scores) && (m.batFirst === 0 || m.batFirst === 1);
 
   /* ---------------- Storage ---------------- */
@@ -351,56 +351,236 @@
   let quip = null; // { id, text } for the match just finished
   let lastQuip = '';
   const QUIPS = {
-    duck: [
-      '{D} scored a duck. Quack quack. 🦆',
-      'Zero runs for {D}. The bat was purely decorative.',
-      'Breaking news: {D} has been reported missing at the crease.',
-      '{D} got nothing. Not a single run. Impressive, in a way.',
+    "duck": [
+      "{D} scored a duck. Quack quack. 🦆",
+      "Zero runs for {D}. The bat was purely decorative.",
+      "Breaking news: {D} has been reported missing at the crease.",
+      "{D} got nothing. Not a single run. Impressive, in a way.",
+      "{D} has been awarded a golden duck. Please collect it from the pond. 🦆",
+      "{D}'s scorecard is so clean you could eat off it.",
+      "0 runs. {D} was saving them for a special occasion.",
+      "{D} tried the 'don't score any runs' strategy. Bold. Didn't work.",
+      "Somewhere, a duck is very proud of {D}. 🦆",
+      "{D} made exactly as many runs as a garden gnome would.",
+      "The scoreboard operator had the day off, thanks to {D}.",
+      "{D}'s innings: zero runs, zero excuses, zero dignity.",
+      "{D} is now an honorary member of the duck pond. 🦆",
+      "Nought. Nada. Zilch. Thank you, {D}.",
+      "{D} walked out, walked back. That was the whole innings.",
+      "{D} has invented a new shot: the 'miss everything'.",
+      "{D} scored zero. Even the ball felt bad.",
+      "Quack! That's the sound of {D}'s innings. 🦆",
+      "{D}'s bat is asking for a transfer.",
+      "{D} kept the score nice and round. Very round. Zero round.",
+      "A duck for {D}. Bring bread next time. 🦆",
+      "{D} scored 0. On the bright side, it can only get better."
     ],
-    tie: [
-      'A tie! Nobody wins, everybody is annoyed.',
-      'Perfectly balanced, as all things should be. Play again.',
-      'Same score. Did you two plan this?',
-      'A tie. The cricket gods could not pick a favourite either.',
+    "tie": [
+      "A tie! Nobody wins, everybody is annoyed.",
+      "Perfectly balanced, as all things should be. Play again.",
+      "Same score. Did you two plan this?",
+      "A tie. The cricket gods could not pick a favourite either.",
+      "Tied! Somebody has to win the next one. Probably.",
+      "{A} and {B} are exactly as good as each other. Or as bad.",
+      "Dead heat. This calls for a dramatic rematch.",
+      "Tie. Both of you lose. Congratulations.",
+      "Even-stevens. The umpire is going for a lie down.",
+      "A tie! {A} and {B} are now legally required to play again.",
+      "Nobody won. Nobody lost. Nobody is happy.",
+      "Equal scores. Some call it balance. Others call it boring.",
+      "A tie: the hug-it-out of cricket results. Don't actually hug.",
+      "Identical scores. Are you sure {A} and {B} aren't the same person?",
+      "It's a tie. Both of you will claim a moral victory. Both of you are wrong.",
+      "Scores level. The trophy has been sawn in half.",
+      "A tie! History will remember this as... a tie.",
+      "Draw-ish. Tie-ish. Annoying-ish.",
+      "Same runs, different excuses. Tie!",
+      "Level pegging. {A} blames {B}. {B} blames {A}. Classic."
     ],
-    close: [
-      'Hearts were in mouths. Mostly {L}\'s.',
-      '{L} was THIS close. Unlucky. Or just not good enough?',
-      'Won by a whisker. {W} is pretending that was the plan all along.',
-      'That was closer than {L}\'s excuses are about to be.',
-      'Nail-biter! {L} will be thinking about this one at bedtime.',
+    "close": [
+      "Hearts were in mouths. Mostly {L}'s.",
+      "{L} was THIS close. Unlucky. Or just not good enough?",
+      "Won by a whisker. {W} is pretending that was the plan all along.",
+      "That was closer than {L}'s excuses are about to be.",
+      "Nail-biter! {L} will be thinking about this one at bedtime.",
+      "{W} wins by a hair. {L} will be measuring that hair for weeks.",
+      "So close! {L} can almost taste victory. It tastes like defeat.",
+      "{W} squeaked home. Squeak squeak. 🐭",
+      "A few runs in it. {L} is already replaying every single ball.",
+      "{L} lost by the tiniest margin. The tiniest. Still a loss though.",
+      "Phew! {W} nearly threw that away. Nearly.",
+      "That was tighter than a new pair of school shoes.",
+      "{W} wins! {L} is calling for a video review. There is no video.",
+      "Edge-of-the-seat stuff. {L} has fallen off the seat.",
+      "{W} won by a nose. {L} is blaming the nose.",
+      "Close finish! {L} needed just a bit more. A bit more skill, mostly.",
+      "{W} survives! The crowd (the garden fence) goes wild.",
+      "That margin was smaller than {L}'s chances of hearing the end of it.",
+      "Nerve-shredder! {W} held it together. Barely.",
+      "{L} was one big hit away from glory. The big hit stayed home.",
+      "A thriller! {W} wins and immediately acts like it was easy.",
+      "{W} by a few runs. {L} will say the boundary was too short.",
+      "Close, but no trophy, {L}.",
+      "{W} wins the squeaker. {L} wants to check the maths.",
+      "Tiny margin, huge bragging rights for {W}.",
+      "{L} lost by so little it barely counts. It counts.",
+      "Down to the wire! The wire has chosen {W}.",
+      "That was a heart-attack match. {W} survived it better.",
+      "{L} came within touching distance. Then didn't touch it.",
+      "Photo finish! {W} is the one smiling in the photo. 📸"
     ],
-    thrashing: [
-      '{L} has been sent to the shadow realm.',
-      'That wasn\'t a match, that was a lesson. Class dismissed, {L}.',
-      '{W} won so big the neighbours heard about it.',
-      '{L}, maybe try a different sport? Just a thought.',
-      'Someone call an ambulance. Not for {W}.',
+    "thrashing": [
+      "{L} has been sent to the shadow realm.",
+      "That wasn't a match, that was a lesson. Class dismissed, {L}.",
+      "{W} won so big the neighbours heard about it.",
+      "{L}, maybe try a different sport? Just a thought.",
+      "Someone call an ambulance. Not for {W}.",
+      "{W} won by a mile. {L} is still walking it.",
+      "That was a demolition. {L} has been flattened like a pancake. 🥞",
+      "{W} didn't just win, {W} won with extra cheese.",
+      "{L} got absolutely bulldozed. Beep beep. 🚜",
+      "Thrashing alert! {L} is advised to stay indoors.",
+      "That margin is visible from space.",
+      "{W} won so easily it looked like practice.",
+      "{L} should ask for a refund on that innings.",
+      "{W} wiped the floor with {L}. The floor is very clean now.",
+      "Mercy rule requested by {L}. Request denied.",
+      "That wasn't a contest, that was a {W} highlights reel.",
+      "{L} has been beaten so badly the ball feels sorry.",
+      "{W} won by a LOT. Please write it down, {L} won't.",
+      "Total domination. {W} for president.",
+      "{L} brought a spoon to a bat fight. 🥄",
+      "{W} 1, {L} 0, and it wasn't even close.",
+      "{L} lost so badly the scoreboard needed a nap.",
+      "{W} turned {L} into a cautionary tale.",
+      "That margin has its own postcode.",
+      "{L}, the good news: the next match can't be worse. Probably.",
+      "Rout! {L} is now accepting sympathy cards.",
+      "{W} was playing cricket. {L} was playing catch-up. Forever.",
+      "{W} won by enough runs to fill a bus. 🚌",
+      "{L} got outplayed, outscored and out-everythinged.",
+      "Big win for {W}. Bigger sulk incoming from {L}."
     ],
-    lowScore: [
-      '{L} batted like the ball was a total stranger.',
-      '{L}\'s innings was shorter than an ad break.',
-      'Blink and you missed {L}\'s innings.',
-      '{L} came, {L} saw, {L} went straight back to the pavilion.',
+    "lowScore": [
+      "{L} batted like the ball was a total stranger.",
+      "{L}'s innings was shorter than an ad break.",
+      "Blink and you missed {L}'s innings.",
+      "{L} came, {L} saw, {L} went straight back to the pavilion.",
+      "{L}'s score fits on one hand. With fingers to spare.",
+      "{L} batted like there was a train to catch. 🚂",
+      "Single digits for {L}. Single digits!",
+      "{L}'s innings was over before the snacks were open.",
+      "{L} scored a few runs, then remembered they had homework.",
+      "Was {L} batting or just visiting?",
+      "{L}'s bat swung a lot. Mostly at air.",
+      "{L} had a quick little innings. Very little. Very quick.",
+      "That was {L}'s shortest innings since the last shortest innings.",
+      "{L} got out faster than a cat leaves a bath. 🐈",
+      "{L}'s runs could fit in a matchbox.",
+      "Hello and goodbye from {L}'s innings. 👋",
+      "{L} decided runs were overrated today.",
+      "{L} scored like it was a library. Very quiet.",
+      "{L}'s innings was a trailer. The movie never came out.",
+      "{L} made a cameo appearance at the crease.",
+      "{L} batted in a hurry. A big, unnecessary hurry.",
+      "Low score for {L}. Very low. Limbo-champion low.",
+      "{L} has just discovered how heavy a bat is.",
+      "{L} gave the fielders the day off.",
+      "{L} scored fewer runs than there are slices in a pizza. 🍕"
     ],
-    bigScore: [
-      '{W} hit {S}. Somebody check that bat for springs.',
-      '{S} runs from {W}! The ball has filed a complaint.',
+    "bigScore": [
+      "{W} hit {S}. Somebody check that bat for springs.",
+      "{S} runs from {W}! The ball has filed a complaint.",
+      "{W} scored {S}. The ball needs a holiday. 🏖️",
+      "{S}! {W} is officially too good for the back garden.",
+      "{W} piled up {S}. The neighbours want their windows checked.",
+      "{S} runs?! Has {W} been secretly training?",
+      "{W} made {S}. That's a lot of running. Or hitting. Mostly hitting.",
+      "{S} for {W}! Someone ring the cricket board.",
+      "{W} scored {S} and didn't even break a sweat. Probably.",
+      "{W}'s {S} will be talked about for generations. At least till Tuesday.",
+      "{S} runs! {W}'s bat is on fire. 🔥 Please put it out.",
+      "{W} hit {S}. The ball is now in witness protection.",
+      "{S} from {W}. Bowlers everywhere are crying.",
+      "{W} smashed {S}. {L} smashed nothing.",
+      "{S} runs! {W} is now demanding a statue.",
+      "{W} scored {S}. That's not batting, that's showing off.",
+      "{S} for {W}! The garden fence has been hit more times than a piñata.",
+      "{W} put up {S}. {L} put up a white flag. 🏳️",
+      "{S}! {W} has entered beast mode. 🦁",
+      "{W} with {S}. Even the birds stopped to watch. 🐦"
     ],
-    chase: [
-      '{W} chased it down like it owed them money.',
-      'Target? What target? {W} strolled home.',
-      '{L} set a target. {W} treated it like a suggestion.',
+    "chase": [
+      "{W} chased it down like it owed them money.",
+      "Target? What target? {W} strolled home.",
+      "{L} set a target. {W} treated it like a suggestion.",
+      "{W} chased that like a dog chasing a tennis ball. 🎾",
+      "Chase complete! {W} didn't even look at the scoreboard.",
+      "{L} defended that total like a paper umbrella in a storm. ☂️",
+      "{W} saw the target and said 'is that all?'",
+      "Successful chase! {L}'s total just wasn't enough.",
+      "{W} hunted down those runs like a hungry cheetah. 🐆",
+      "{L} thought that score was safe. {L} thought wrong.",
+      "{W} chased it with time to spare for a snack.",
+      "The chase is on! The chase is... over. {W} wins.",
+      "{W} ran down that target like it was the ice cream van. 🍦",
+      "{W} made that chase look easy. {L} made the target look small.",
+      "Chase master {W} does it again.",
+      "{W} knocked off the runs like ticking a to-do list. ✅",
+      "{L} gave {W} a target. {W} gave it back with interest.",
+      "Cool, calm and chasing: {W} brings it home.",
+      "{W} made that chase look like a walk in the park. It probably was in the park.",
+      "{L}'s score has been chased, caught and tidied away.",
+      "{W} chased it down. {L} is now chasing an excuse.",
+      "That target lasted as long as a sandcastle at high tide.",
+      "{W} chased like a pro. {L} defended like a sleepy goalkeeper.",
+      "Run chase done and dusted. {W} takes a bow.",
+      "{L} set the bar. {W} jumped right over it."
     ],
-    win: [
-      '{W} wins. {L} will be demanding a rematch in 3… 2… 1…',
-      'Another day, another {W} victory speech incoming.',
-      '{W}: 1, {L}\'s ego: 0.',
-      'The umpire (also known as nobody) declares {W} the winner.',
-      '{L} is already blaming the pitch.',
-      '{W} is now unbearable. Good luck, everyone.',
-      '{L} played well. Just not as well as {W}.',
-    ],
+    "win": [
+      "{W} wins. {L} will be demanding a rematch in 3… 2… 1…",
+      "Another day, another {W} victory speech incoming.",
+      "{W}: 1, {L}'s ego: 0.",
+      "The umpire (also known as nobody) declares {W} the winner.",
+      "{L} is already blaming the pitch.",
+      "{W} is now unbearable. Good luck, everyone.",
+      "{L} played well. Just not as well as {W}.",
+      "{W} wins! Please send all complaints to {L}.",
+      "{W} is the champion. For today. Enjoy it.",
+      "{L} lost, but looked great doing it. Not really.",
+      "{W} takes the win. {L} takes the blame.",
+      "{W} victorious! {L} suspicious.",
+      "{L} says the sun was in their eyes. Suspicious. ☀️",
+      "{W} won. {L} is checking if 'best of three' is allowed.",
+      "{W} wins and will mention this at dinner. Many times.",
+      "{L} is calling it a warm-up match now.",
+      "Victory for {W}! {L} is updating the excuses list.",
+      "{W} is doing a victory dance. Nobody asked for the dance. 💃",
+      "{L} had a plan. The plan did not work.",
+      "{W} wins! Bragging rights unlocked. 🔓",
+      "{L} would like everyone to know it was a practice match.",
+      "{W} played like a legend. {L} played like the legend's little helper.",
+      "{W} wins! The trophy is imaginary but the smugness is real.",
+      "{L} has demanded a recount. There's nothing to recount.",
+      "{W} won fair and square. {L} disagrees about the square.",
+      "And the winner is... {W}! {L} has left the chat.",
+      "{L} was robbed! (By {W}. Of runs.)",
+      "{W} wins! {L} will now go and practise in secret.",
+      "Today's winner: {W}. Today's runner-up: also known as {L}.",
+      "{W} came to play. {L} came to... also play. Less well.",
+      "{L} lost, but it builds character. Lots of character.",
+      "{W} claims victory and the last biscuit. 🍪",
+      "{L} is blaming the bat. The bat is blaming {L}.",
+      "{W} wins! {L} is still looking for the ball.",
+      "{W}'s victory speech will now last 20 minutes.",
+      "{L} will be back. Probably to lose again. Kidding. Mostly.",
+      "{W} was simply better today. Ouch.",
+      "{L}, there's always next time. And the time after that.",
+      "{W} wins! Someone stop {W} from wearing a crown. 👑",
+      "Game over for {L}. Insert coin to try again. 🪙",
+      "{W} wins. {L} has gone very quiet.",
+      "The scoreboard doesn't lie: {W} wins. {L} wishes it did."
+    ]
   };
 
   function pickQuip(m) {
@@ -411,20 +591,26 @@
     const L = res.winner != null ? name(1 - res.winner) : '';
     const wScore = res.winner === first ? a : b;
     const lScore = res.winner === first ? b : a;
-    let pool;
     let D = '';
+    let pool;
     if (a === 0 || b === 0) { pool = QUIPS.duck; D = name(a === 0 ? first : second); }
     else if (res.winner == null) pool = QUIPS.tie;
-    else if (res.margin <= 5) pool = QUIPS.close;
-    else if (res.margin >= 30) pool = QUIPS.thrashing;
-    else if (lScore < 10) pool = QUIPS.lowScore;
-    else if (wScore >= 50) pool = QUIPS.bigScore;
-    else if (res.winner === second && Math.random() < 0.5) pool = QUIPS.chase;
-    else pool = QUIPS.win;
+    else {
+      // Every situation that fits this result gets a chance, so more lines get used.
+      const fits = [];
+      if (res.margin <= 5) fits.push(QUIPS.close);
+      if (res.margin >= 30) fits.push(QUIPS.thrashing);
+      if (lScore < 10) fits.push(QUIPS.lowScore);
+      if (wScore >= 50) fits.push(QUIPS.bigScore);
+      if (res.winner === second) fits.push(QUIPS.chase);
+      fits.push(QUIPS.win);
+      pool = fits[Math.floor(Math.random() * fits.length)];
+    }
     const options = pool.length > 1 ? pool.filter((q) => q !== lastQuip) : pool;
     const line = options[Math.floor(Math.random() * options.length)];
     lastQuip = line;
-    return line.replace(/\{W\}/g, W).replace(/\{L\}/g, L).replace(/\{D\}/g, D).replace(/\{S\}/g, String(wScore));
+    return line.replace(/\{W\}/g, W).replace(/\{L\}/g, L).replace(/\{D\}/g, D)
+      .replace(/\{A\}/g, name(0)).replace(/\{B\}/g, name(1)).replace(/\{S\}/g, String(wScore));
   }
   views.match = {
     tab: 'matches',
@@ -625,7 +811,7 @@
       mergeIn(d.matches || [], d.deleted || []);
       persist();
       syncSoon(1000);
-      toast(`Imported — ${plural(S.matches.length - before, 'new match')}`.replace('matchs', 'matches'));
+      toast(`Imported — ${plural(S.matches.length - before, 'new match')}`);
       render();
     } catch (err) { toast('That file could not be read'); }
   }
