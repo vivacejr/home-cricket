@@ -3,7 +3,7 @@
    Each match: one innings each, enter the runs after each innings.
    Data lives in localStorage; optional backup/sync to a Google Sheet via Apps Script. */
 (() => {
-  const APP_VERSION = '2.0.2';
+  const APP_VERSION = '2.1.0';
   const LS_KEY = 'cricket-scorer:v1';
   // The two players. Change the names here if you ever need to.
   const PLAYERS = ['Avi', 'Aru'];
@@ -344,6 +344,88 @@
 
   /* ---------------- Match (enter runs / result) ---------------- */
   let editing = null; // { id, i } while correcting a saved score
+
+  /* ---------------- Cheeky commentary ----------------
+     One line, shown once right after the 2nd innings score is saved.
+     Kept only in memory: never saved on the device or sent to the backup. */
+  let quip = null; // { id, text } for the match just finished
+  let lastQuip = '';
+  const QUIPS = {
+    duck: [
+      '{D} scored a duck. Quack quack. 🦆',
+      'Zero runs for {D}. The bat was purely decorative.',
+      'Breaking news: {D} has been reported missing at the crease.',
+      '{D} got nothing. Not a single run. Impressive, in a way.',
+    ],
+    tie: [
+      'A tie! Nobody wins, everybody is annoyed.',
+      'Perfectly balanced, as all things should be. Play again.',
+      'Same score. Did you two plan this?',
+      'A tie. The cricket gods could not pick a favourite either.',
+    ],
+    close: [
+      'Hearts were in mouths. Mostly {L}\'s.',
+      '{L} was THIS close. Unlucky. Or just not good enough?',
+      'Won by a whisker. {W} is pretending that was the plan all along.',
+      'That was closer than {L}\'s excuses are about to be.',
+      'Nail-biter! {L} will be thinking about this one at bedtime.',
+    ],
+    thrashing: [
+      '{L} has been sent to the shadow realm.',
+      'That wasn\'t a match, that was a lesson. Class dismissed, {L}.',
+      '{W} won so big the neighbours heard about it.',
+      '{L}, maybe try a different sport? Just a thought.',
+      'Someone call an ambulance. Not for {W}.',
+    ],
+    lowScore: [
+      '{L} batted like the ball was a total stranger.',
+      '{L}\'s innings was shorter than an ad break.',
+      'Blink and you missed {L}\'s innings.',
+      '{L} came, {L} saw, {L} went straight back to the pavilion.',
+    ],
+    bigScore: [
+      '{W} hit {S}. Somebody check that bat for springs.',
+      '{S} runs from {W}! The ball has filed a complaint.',
+    ],
+    chase: [
+      '{W} chased it down like it owed them money.',
+      'Target? What target? {W} strolled home.',
+      '{L} set a target. {W} treated it like a suggestion.',
+    ],
+    win: [
+      '{W} wins. {L} will be demanding a rematch in 3… 2… 1…',
+      'Another day, another {W} victory speech incoming.',
+      '{W}: 1, {L}\'s ego: 0.',
+      'The umpire (also known as nobody) declares {W} the winner.',
+      '{L} is already blaming the pitch.',
+      '{W} is now unbearable. Good luck, everyone.',
+      '{L} played well. Just not as well as {W}.',
+    ],
+  };
+
+  function pickQuip(m) {
+    const res = resultOf(m);
+    const [a, b] = m.scores;
+    const [first, second] = order(m);
+    const W = res.winner != null ? name(res.winner) : '';
+    const L = res.winner != null ? name(1 - res.winner) : '';
+    const wScore = res.winner === first ? a : b;
+    const lScore = res.winner === first ? b : a;
+    let pool;
+    let D = '';
+    if (a === 0 || b === 0) { pool = QUIPS.duck; D = name(a === 0 ? first : second); }
+    else if (res.winner == null) pool = QUIPS.tie;
+    else if (res.margin <= 5) pool = QUIPS.close;
+    else if (res.margin >= 30) pool = QUIPS.thrashing;
+    else if (lScore < 10) pool = QUIPS.lowScore;
+    else if (wScore >= 50) pool = QUIPS.bigScore;
+    else if (res.winner === second && Math.random() < 0.5) pool = QUIPS.chase;
+    else pool = QUIPS.win;
+    const options = pool.length > 1 ? pool.filter((q) => q !== lastQuip) : pool;
+    const line = options[Math.floor(Math.random() * options.length)];
+    lastQuip = line;
+    return line.replace(/\{W\}/g, W).replace(/\{L\}/g, L).replace(/\{D\}/g, D).replace(/\{S\}/g, String(wScore));
+  }
   views.match = {
     tab: 'matches',
     html(r) {
@@ -381,6 +463,7 @@
 
       const result = p === 'done' && edit == null
         ? `<div class="banner result"><div class="big">${esc(m.result.text)}</div><div style="font-size:2rem;margin-top:6px">${m.result.winner != null ? '🏆' : '🤝'}</div></div>
+           ${quip && quip.id === m.id ? `<div class="quip"><span class="quip-mic" aria-hidden="true">🎙️</span><span>${esc(quip.text)}</span></div>` : ''}
            <div class="btnrow" style="margin-top:10px"><a class="btn primary" href="#/new">＋ New match</a><a class="btn" href="#/">Home</a></div>`
         : '';
 
@@ -407,7 +490,7 @@
       const inp = $('#runs');
       if (inp && !matchMedia('(pointer: coarse)').matches) inp.focus();
     },
-    leave() { editing = null; },
+    leave() { editing = null; quip = null; },
   };
 
   function saveRuns(form) {
@@ -416,11 +499,14 @@
     const raw = $('#runs', form).value.trim();
     const v = Number(raw);
     if (raw === '' || !Number.isInteger(v) || v < 0 || v > 999) { toast('Enter the runs as a whole number'); $('#runs', form).focus(); return; }
-    const i = editing && editing.id === m.id ? editing.i : phase(m) === 'inn1' ? 0 : 1;
+    const wasEditing = !!(editing && editing.id === m.id);
+    const i = wasEditing ? editing.i : phase(m) === 'inn1' ? 0 : 1;
     m.scores[i] = v;
     editing = null;
     touch(m);
     document.activeElement && document.activeElement.blur();
+    quip = null;
+    if (phase(m) === 'done' && !wasEditing && i === 1) quip = { id: m.id, text: pickQuip(m) };
     if (phase(m) === 'done') { buzz([40, 40, 80]); toast(m.result.text); }
     else { buzz(15); toast(`${name(order(m)[1])} needs ${m.scores[0] + 1} to win`); }
     render();

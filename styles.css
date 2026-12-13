@@ -159,6 +159,16 @@ input.runs-input {
 input.runs-input::-webkit-outer-spin-button, input.runs-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
 .livecard { margin-top: 12px; border-left: 4px solid var(--red); }
 
+/* Cheeky commentary */
+.quip {
+  display: flex; gap: 10px; align-items: flex-start; margin-top: 10px; padding: 12px 14px;
+  background: var(--card); border: 1px solid var(--line); border-left: 4px solid var(--amber); border-radius: var(--radius);
+  font-style: italic; font-weight: 600; animation: quip-in .45s cubic-bezier(.2, 1.4, .4, 1) both .15s;
+}
+.quip-mic { font-style: normal; font-size: 1.3rem; line-height: 1.2; }
+@keyframes quip-in { from { opacity: 0; transform: translateY(8px) scale(.96); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .quip { animation: none; } }
+
 /* Banners */
 .banner { border-radius: var(--radius); padding: 18px; text-align: center; margin-top: 12px; }
 .banner.result { background: var(--green); color: #fff; }
